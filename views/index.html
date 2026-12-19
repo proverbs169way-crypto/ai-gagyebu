@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d23c46">
+<title>수희의 AI가계부</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23d23c46'/><path d='M8 10l4 13 4-11 4 11 4-13M7 16h18' fill='none' stroke='white' stroke-width='2.6'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --red: #d23c46; --red-dark: #b12c38; --red-soft: #fdeceb; --purple: #7b3fd3;
+  --bg: #f5f3f8; --ink: #26222e; --sub: #6a6475; --line: #e9e5ef; --field: #f6f4f9;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom)); word-break: keep-all; overflow-wrap: anywhere;
+}
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+:focus-visible { outline: 3px solid #b993f0; outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wrap { width: min(1080px, 100% - 32px); margin-inline: auto; }
+
+/* 상단 */
+header { background: var(--red); color: #fff; padding: calc(20px + env(safe-area-inset-top)) 0 112px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.menu { display: flex; gap: 8px; }
+h1 { font-size: clamp(22px, 5.5vw, 30px); font-weight: 800; letter-spacing: -.02em; }
+.key-btn { flex: none; display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--red-dark); color: #fff; font-size: 14px; font-weight: 600; }
+.key-btn i { width: 8px; height: 8px; border-radius: 50%; background: #ffcf4a; }
+a.key-btn { text-decoration: none; }
+.key-btn.ready i { background: #7ff0b5; }
+.hero { position: relative; margin-top: 26px; }
+.hero > p { font-size: 15px; font-weight: 500; }
+.total { font-size: clamp(42px, 12vw, 72px) !important; font-weight: 800 !important; line-height: 1.15; letter-spacing: -.035em; }
+.pay { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 14px; min-height: 22px; max-width: 620px; }
+.pay div { display: flex; gap: 7px; }
+.pay dd { font-weight: 700; }
+.art { display: none; position: absolute; right: 12px; bottom: -44px; width: 290px; }
+
+main { display: grid; gap: 18px; margin-top: -84px; position: relative; }
+.card { background: #fff; border-radius: 22px; padding: 22px; min-width: 0; box-shadow: 0 10px 30px rgb(60 30 90 / .09); }
+h2 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+
+/* 올리기 */
+.drop {
+  width: 100%; min-height: 270px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: 24px 16px; border: 2.5px dashed #e2a1a5; border-radius: 16px; background: var(--red-soft);
+}
+.drop svg { width: 92px; margin-bottom: 12px; transition: transform .25s; }
+.drop:hover svg { transform: translateY(-6px) rotate(-3deg); }
+.drop strong { font-size: clamp(20px, 5.4vw, 26px); font-weight: 800; letter-spacing: -.02em; }
+.drop > span { color: var(--sub); margin-top: 2px; }
+.drop em { font-style: normal; margin-top: 18px; padding: 12px 24px; border-radius: 13px; background: var(--red); color: #fff; font-weight: 700; }
+.drop:hover em { background: var(--red-dark); }
+.for-touch { display: none; }
+@media (hover: none) { .for-touch { display: inline; } .for-mouse { display: none; } }
+.overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: rgb(123 63 211 / .93); color: #fff; text-align: center; font-size: clamp(24px, 5vw, 40px); font-weight: 800; pointer-events: none; }
+.overlay::before { content: ""; position: absolute; inset: 20px; border: 4px dashed #fff; border-radius: 26px; }
+.notice { padding: 13px 16px; border-radius: 13px; margin-bottom: 14px; background: #fff3d6; color: #674600; font-weight: 500; }
+.notice.error { background: var(--red-soft); color: #98222d; }
+.notice a { color: inherit; font-weight: 800; }
+
+.work { display: grid; gap: 22px; }
+.photo { position: relative; overflow: hidden; border-radius: 14px; background: var(--field); text-align: center; align-self: start; }
+.photo img { display: block; margin: auto; max-width: 100%; max-height: 230px; }
+.photo.scan::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 64px; border-bottom: 3px solid var(--purple); background: linear-gradient(transparent, rgb(123 63 211 / .28)); animation: scan 1.7s ease-in-out infinite alternate; }
+@keyframes scan { from { transform: translateY(-64px); } to { top: 100%; transform: translateY(-64px); } }
+.reading { align-self: center; text-align: center; padding: 12px; }
+.reading strong { display: block; font-size: 22px; font-weight: 800; }
+.reading p { color: var(--sub); margin: 4px 0 16px; }
+
+/* 분류 결과 */
+.result-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+.result-head strong { font-size: 24px; font-weight: 800; color: var(--red); }
+.field { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1.5px solid transparent; border-radius: 11px; background: var(--field); }
+.field:hover { border-color: #d9d0e6; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fields label { min-width: 0; font-size: 13px; font-weight: 600; color: var(--sub); }
+.fields .field { display: block; font-size: 16px; font-weight: 400; color: var(--ink); }
+.group { margin-top: 20px; }
+.group h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; margin-bottom: 8px; }
+.group h3 .num { margin-left: auto; }
+.edit { display: grid; grid-template-columns: minmax(0, 1fr) 112px 40px; gap: 6px; padding: 6px 0; }
+.edit .name { grid-column: 1 / 3; }
+.edit select { grid-area: 2 / 1; }
+.edit .amount { grid-area: 2 / 2; text-align: right; }
+.remove { grid-area: 1 / 3; border: 0; border-radius: 11px; background: none; color: var(--sub); font-size: 22px; }
+.remove:hover { background: var(--red-soft); color: var(--red); }
+.actions { display: flex; gap: 10px; margin-top: 20px; }
+.btn { min-height: 50px; padding: 0 20px; border: 0; border-radius: 14px; background: #eeeaf4; font-weight: 700; }
+.btn:hover { background: #e3dcee; }
+.btn.primary { flex: 1; background: var(--red); color: #fff; }
+.btn.primary:hover { background: var(--red-dark); }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: var(--c); }
+.icon svg { width: 21px; fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 탭 */
+.tabs { display: flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 15px; background: var(--red-dark); }
+.tabs a { flex: 1; min-height: 44px; display: grid; place-items: center; border-radius: 11px; color: #fff; font-weight: 700; text-decoration: none; }
+.tabs a:hover { background: #a02530; }
+.tabs a[aria-current] { background: #fff; color: var(--red-dark); }
+
+/* 대시보드 */
+.dash-month { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.dash-month h2 { font-size: 22px; }
+.dash-month button { width: 46px; height: 46px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: var(--red-dark); }
+.dash-month button:hover { background: #a02530; }
+.dash-month svg { width: 24px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#dash-view { display: block; }
+.dash-grid { display: grid; gap: 18px; }
+.dash-donut { position: relative; width: min(320px, 100%); aspect-ratio: 1; margin: 22px auto 8px; }
+.dash-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--sub); font-size: 14px; pointer-events: none; }
+.dash-center strong { font-size: 26px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); line-height: 1.3; }
+.dash-tip { padding: 9px 13px; border-radius: 11px; background: var(--ink); color: #fff; font-size: 14px; white-space: nowrap; }
+.dash-tip strong { display: block; font-size: 16px; }
+.recharts-wrapper :focus { outline: none; }
+.dash-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.dash-list li { display: flex; align-items: center; gap: 14px; padding: 13px 0; }
+.dash-list li + li { border-top: 1px solid var(--line); }
+.dash-list li > div { flex: 1; min-width: 0; }
+.dash-list p { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.dash-list p strong { font-size: 18px; font-weight: 800; }
+.dash-rate { margin-top: 6px !important; color: var(--sub); font-size: 14px; }
+.dash-rate .num { width: 50px; text-align: right; }
+.dash-bar { flex: 1; height: 10px; border-radius: 5px; background: #eeeaf4; overflow: hidden; }
+.dash-bar i { display: block; height: 100%; border-radius: 5px; background: var(--c); transform-origin: left; animation: fill ease-out; }
+@keyframes fill { from { width: 0; } }
+.dash-empty { text-align: center; padding: 56px 22px; }
+.dash-empty p { color: var(--sub); margin: 6px 0 20px; }
+.dash-empty .btn { display: inline-grid; place-items: center; text-decoration: none; }
+
+/* 최근 지출 */
+.entries { display: grid; gap: 16px; margin-top: 16px; }
+.entry { min-width: 0; padding: 18px; border-radius: 16px; background: var(--field); }
+.entry.new { animation: pop 1.8s; }
+@keyframes pop { 0%, 60% { background: #eadcfb; } }
+.entry-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 2px dashed #d8d1e2; }
+.entry-head strong { display: block; font-size: 18px; font-weight: 800; }
+.entry-head small { color: var(--sub); font-size: 14px; white-space: pre-wrap; }
+.entry-head .num { font-size: 20px; font-weight: 800; color: var(--red); }
+.entry ul { margin-top: 8px; }
+.entry li { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+.entry li div { flex: 1; min-width: 0; line-height: 1.35; font-weight: 600; }
+.entry li small { display: block; color: var(--sub); font-size: 13px; font-weight: 500; }
+.entry li .num { font-weight: 700; }
+.item-edit { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: #e7e1ef; color: var(--ink); font-size: 14px; font-weight: 700; }
+.item-edit:hover { background: #d9d0e6; }
+.entry li.saved { border-radius: 12px; animation: pop 1.8s; }
+.entry li.editing { display: block; margin: 6px -8px; padding: 14px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 2px var(--purple); }
+.item-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.item-form label { min-width: 0; font-size: 13px; font-weight: 600; color: var(--sub); }
+.item-form label:first-child { grid-column: 1 / -1; }
+.item-form .field { display: block; font-size: 16px; font-weight: 500; color: var(--ink); }
+.item-form .btn { min-height: 46px; }
+.entry-foot { display: flex; justify-content: flex-end; gap: 4px; margin: 4px -8px -8px; }
+.entry-foot button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--sub); font-size: 14px; font-weight: 600; }
+.entry-foot button:hover { background: #e9e3f1; color: var(--ink); }
+.empty { color: var(--sub); text-align: center; padding: 44px 12px; }
+#more { width: 100%; margin-top: 14px; }
+#retry { width: 100%; margin-bottom: 14px; }
+
+dialog { width: min(500px, 100% - 24px); border: 0; border-radius: 22px; padding: 26px; color: var(--ink); }
+dialog::backdrop { background: rgb(38 34 46 / .6); }
+dialog p { margin: 8px 0 14px; color: var(--sub); }
+dialog a { color: var(--purple); font-weight: 700; }
+dialog .notice { margin: 12px 0 0; color: #98222d; }
+dialog h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+dialog h2 small { padding: 3px 10px; border-radius: 9px; background: #fff3d6; color: #674600; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+dialog h2 small.on { background: #dcf5e8; color: #0d5c3b; }
+dialog form + form { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--line); }
+dialog ol { margin: 8px 0 14px; padding-left: 20px; color: var(--sub); }
+dialog li { padding: 3px 0; }
+dialog label { display: block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--sub); }
+dialog label .field { font-size: 16px; font-weight: 400; color: var(--ink); }
+.link { padding: 0; border: 0; background: none; color: var(--purple); font-weight: 700; text-decoration: underline; }
+.state { grid-column: 1 / -1; text-align: center; color: var(--sub); padding: 40px 12px; }
+.state .btn { margin-top: 14px; }
+#info { background: #dcf5e8; color: #0d5c3b; }
+
+@media (min-width: 620px) {
+  .card { padding: 28px; }
+  .edit { grid-template-columns: minmax(0, 1fr) 132px 112px 40px; }
+  .edit .name { grid-area: 1 / 1; } .edit select { grid-area: 1 / 2; } .edit .amount { grid-area: 1 / 3; } .remove { grid-area: 1 / 4; }
+}
+@media (min-width: 900px) {
+  header { padding-bottom: 128px; }
+  .art { display: block; }
+  main { gap: 22px; }
+  .tabs { width: 340px; }
+  .entries { grid-template-columns: 1fr 1fr; align-items: start; }
+  .dash-month { justify-content: flex-start; }
+  .dash-grid { grid-template-columns: 5fr 6fr; gap: 22px; align-items: start; }
+  .drop { min-height: 310px; }
+  .work { grid-template-columns: 300px minmax(0, 1fr); gap: 32px; }
+  .work.solo { grid-template-columns: minmax(0, 1fr); }
+  .photo img { max-height: 500px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <h1>수희의 AI가계부</h1>
+      <div class="menu">
+        <button type="button" class="key-btn" id="key-btn"><i></i><span>연결 설정</span></button>
+        <a class="key-btn" id="password-link" href="/change-password" hidden>비밀번호 변경</a>
+        <button type="button" class="key-btn" id="logout" hidden>로그아웃</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="화면 선택"><a href="#input">입력</a><a href="#dashboard">대시보드</a></nav>
+    <div class="hero" id="dash-header" hidden></div>
+    <div class="hero" id="input-header">
+      <p id="period"></p>
+      <p class="total num" id="total"></p>
+      <dl class="pay" id="payments"></dl>
+      <svg class="art" viewBox="0 0 290 210" aria-hidden="true">
+        <g transform="rotate(-7 120 90)"><path d="M72 8l10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8v170H72z" fill="#fff"/><path d="M88 42h48M88 60h30M88 78h40M88 96h26" stroke="#dcd3e8" stroke-width="6" stroke-linecap="round"/><circle cx="141" cy="60" r="5" fill="#7b3fd3"/><circle cx="141" cy="78" r="5" fill="#d63fc3"/><circle cx="141" cy="96" r="5" fill="#ffcf4a"/></g>
+        <path d="M222 116h16a24 24 0 010 48h-18" fill="none" stroke="#5d2aa8" stroke-width="13"/>
+        <path d="M120 98h108v64a36 36 0 01-36 36h-36a36 36 0 01-36-36z" fill="#7b3fd3"/><path d="M120 98h108v14H120z" fill="#935fe0"/>
+        <path d="M158 132l8 28 8-24 8 24 8-28M154 145h40" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M156 82c-8-12 8-18 0-32M186 82c-8-12 8-18 0-32" fill="none" stroke="#f3a9ad" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="50" cy="172" r="25" fill="#ffcf4a"/><circle cx="50" cy="172" r="16" fill="none" stroke="#e0a51c" stroke-width="4"/><circle cx="92" cy="184" r="17" fill="#ffdf85"/>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="dash-view" hidden></main>
+
+<main class="wrap" id="input-view">
+  <section class="card upload" id="upload" aria-label="영수증 올리기">
+    <p class="notice" id="file-notice" hidden>지금은 파일을 직접 연 상태라 영수증을 분석할 수 없습니다. 앱 폴더의 <b>실행하기.bat</b>을 더블클릭하거나, 이미 실행했다면 <a href="http://localhost:3939">앱 화면으로 이동</a>해 주세요.</p>
+    <p class="notice" id="info" role="status" hidden></p>
+    <p class="notice error" id="error" role="alert" hidden></p>
+    <button type="button" class="btn" id="retry" hidden>같은 영수증 다시 분석</button>
+    <input type="file" id="file" accept="image/*" hidden>
+    <button type="button" class="drop" id="drop">
+      <svg viewBox="0 0 92 92" aria-hidden="true"><path d="M20 8l6.5 6 6.5-6 6.5 6 6.5-6 6.5 6 6.5-6 6.5 6 6.500-6v70H20z" fill="#fff" stroke="#d23c46" stroke-width="3" stroke-linejoin="round"/><path d="M31 30h22M31 42h30M31 54h16" stroke="#e2a1a5" stroke-width="5" stroke-linecap="round"/><circle cx="67" cy="69" r="19" fill="#7b3fd3"/><path d="M67 78V61M59 68l8-8 8 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <strong><span class="for-mouse">영수증을 여기로 끌어다 놓으세요</span><span class="for-touch">영수증을 올려 주세요</span></strong>
+      <span>제미나이가 품목을 읽고 카테고리별로 나눠 드립니다</span>
+      <em><span class="for-mouse">사진 선택</span><span class="for-touch">촬영 또는 사진 선택</span></em>
+    </button>
+    <div class="work" id="analyzing" hidden>
+      <div class="photo scan"><img class="shot" alt="올린 영수증"></div>
+      <div class="reading" role="status"><strong>영수증을 읽는 중입니다</strong><p>보통 몇 초면 끝나고, 혼잡하면 더 걸릴 수 있습니다</p><button type="button" class="btn" id="cancel">취소</button></div>
+    </div>
+    <div class="work" id="review" hidden>
+      <div class="photo"><img class="shot" alt="올린 영수증"></div>
+      <form id="form"></form>
+    </div>
+  </section>
+
+  <section class="card"><h2 id="recent-title">최근 입력한 지출</h2><div class="entries" id="recent"></div><button type="button" class="btn" id="more" hidden>더 보기</button></section>
+</main>
+
+<div class="overlay" id="overlay" hidden>여기에 놓으면 바로 분석합니다</div>
+
+<dialog id="key-dialog" aria-label="연결 설정">
+  <form id="key-form">
+    <h2>제미나이 <small id="key-state"></small></h2>
+    <p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 발급받은 API 키를 넣으세요.</p>
+    <input class="field" id="key-input" type="password" autocomplete="off" spellcheck="false" aria-label="제미나이 API 키" required>
+    <p class="notice error" id="key-error" role="alert" hidden></p>
+    <div class="actions"><button class="btn primary" id="key-save">제미나이 키 저장</button></div>
+  </form>
+  <form id="db-form">
+    <h2>Supabase <small id="db-state"></small></h2>
+    <ol>
+      <li><a href="https://supabase.com/dashboard" target="_blank" rel="noopener">Supabase</a>에서 프로젝트를 만듭니다.</li>
+      <li><button type="button" class="link" id="copy-sql">표 만들기 SQL 복사</button> 후 SQL Editor에 붙여넣고 Run을 누릅니다.</li>
+      <li>프로젝트 주소(Connect 버튼)와 비밀 키(Settings &gt; API Keys)를 아래에 넣습니다.</li>
+    </ol>
+    <label>프로젝트 주소<input class="field" id="db-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://xxxx.supabase.co" required></label>
+    <label>비밀 키<input class="field" id="db-key" type="password" autocomplete="off" spellcheck="false" placeholder="sb_secret_..." required></label>
+    <p>연결한 뒤 로그인하면 이 브라우저에 저장된 지출도 Supabase로 옮깁니다. 키는 이 PC의 앱 폴더에만 저장됩니다.</p>
+    <p class="notice error" id="db-error" role="alert" hidden></p>
+    <div class="actions"><button type="button" class="btn" id="key-close">닫기</button><button class="btn primary" id="db-save">Supabase 연결</button></div>
+  </form>
+</dialog>
+
+<script src="dashboard.js"></script>
+<script>
+// 카테고리 이름은 server.js의 CATEGORIES와 같아야 합니다.
+const CATEGORIES = {
+  '식료품': ['#7b3fd3', '<path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="19" r="1"/><circle cx="16" cy="19" r="1"/>'],
+  '외식': ['#e0484f', '<path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 9h4"/>'],
+  '카페/간식': ['#a8622a', '<path d="M4 9h12v6a4 4 0 01-4 4H8a4 4 0 01-4-4zM16 10h2a2 2 0 010 5h-2M8 3v2M12 3v2"/>'],
+  '생활용품': ['#d63fa8', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'],
+  '쇼핑/뷰티': ['#27357f', '<path d="M5 8h14l1 12H4zM9 10V7a3 3 0 016 0v3"/>'],
+  '교통': ['#2a7fd0', '<rect x="5" y="4" width="14" height="13" rx="2"/><path d="M5 11h14M8 17v3M16 17v3"/>'],
+  '의료/건강': ['#0f8f7e', '<path d="M12 5v14M5 12h14"/>'],
+  '문화/여가': ['#8a1f55', '<path d="M4 7h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4zM14 8v8"/>'],
+  '주거/통신': ['#1f7a1f', '<path d="M5 12a10 10 0 0114 0M8 15a6 6 0 018 0"/><circle cx="12" cy="19" r="1"/>'],
+  '교육': ['#b88a00', '<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>'],
+  '기타': ['#74707e', '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>'],
+};
+const STORE_KEY = 'suhee-ai-gagyebu';
+const PAGE = 10;
+const IS_FILE = location.protocol === 'file:';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const won = (n) => n.toLocaleString('ko-KR') + '원';
+const sum = (items) => items.reduce((t, i) => t + i.amount, 0);
+const icon = (c) => `<span class="icon" style="--c:${CATEGORIES[c][0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CATEGORIES[c][1]}</svg></span>`;
+const pad = (n) => String(n).padStart(2, '0');
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+let entries = [];       // 최근에 입력한 것이 앞에 옵니다
+let hosted = false;     // 인터넷(Vercel)에서 실행 중인지 여부
+let db = false;         // Supabase 연결 여부. 연결 전에는 이 브라우저에 저장합니다.
+let state = 'loading';  // 'loading' | 'ready' | 'failed'
+let loadError = '';
+let saving = false;
+let shown = PAGE;
+let draft = null;       // 확인·수정 중인 영수증
+let request = null;     // 진행 중인 분석
+let ready = null;       // API 키 저장 여부 (null: 아직 모름)
+let waiting = null;     // 키를 입력하면 이어서 분석할 사진
+let newest = null;
+let editing = null;     // 목록에서 수정 중인 항목 { id, n, name, category, amount }
+let justSaved = null;   // 방금 수정한 항목 (잠깐 강조)
+let tab = null;
+let failed = null;      // 분석에 실패해 다시 시도할 수 있는 사진
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch { return []; }
+}
+const isBlocked = () => state !== 'ready';
+
+async function api(url, body, signal) {
+  const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal } : { cache: 'no-store' };
+  let res;
+  try { res = await fetch(url, options); }
+  catch (e) { throw e.name === 'AbortError' ? e : new Error('앱이 꺼져 있습니다. 실행하기.bat을 다시 실행해 주세요.'); }
+  const data = await res.json().catch(() => ({ error: `서버가 응답하지 못했습니다. 잠시 후 다시 시도해 주세요. (오류 ${res.status})` }));
+  if (data.code === 'login') { location.replace(`/login${location.hash}`); return new Promise(() => {}); } // 페이지를 옮기는 동안 멈춥니다
+  if (!res.ok) throw Object.assign(new Error(data.error), { status: res.status });
+  return data;
+}
+
+// 데이터베이스에 먼저 저장하고, 성공했을 때만 화면을 바꿉니다.
+async function store(next, url, body) {
+  if (saving) return false;
+  if (isBlocked()) { showError('지출 내역을 아직 불러오지 못해 저장할 수 없습니다. 아래에서 다시 불러와 주세요.'); return false; }
+  saving = true;
+  try {
+    if (db) await api(url, body);
+    else {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(next)); }
+      catch { throw new Error('이 브라우저에 저장하지 못했습니다. 저장 공간이나 시크릿 모드를 확인해 주세요.'); }
+    }
+    entries = next;
+    return true;
+  } catch (e) {
+    showError(e.message);
+    return false;
+  } finally { saving = false; }
+}
+function saveEntry(entry) {
+  const exists = entries.some((e) => e.id === entry.id);
+  return store(exists ? entries.map((e) => (e.id === entry.id ? entry : e)) : [entry, ...entries], '/api/entries', { entry });
+}
+const removeEntry = (id) => store(entries.filter((e) => e.id !== id), '/api/entries/delete', { id });
+
+// 데이터베이스를 연결하기 전에 이 브라우저에 저장했던 지출을 옮깁니다.
+async function moveLocal() {
+  const local = load();
+  if (!local.length) return;
+  const known = new Set(entries.map((e) => e.id));
+  const missing = local.filter((e) => !known.has(e.id));
+  for (const entry of missing) await api('/api/entries', { entry });
+  localStorage.setItem(`${STORE_KEY}-backup`, JSON.stringify(local));
+  localStorage.removeItem(STORE_KEY);
+  if (!missing.length) return;
+  entries = (await api('/api/entries')).entries;
+  $('info').textContent = `이 브라우저에 있던 영수증 ${missing.length}건을 Supabase로 옮겼습니다.`;
+  $('info').hidden = false;
+}
+
+async function refresh() {
+  if (!db) { entries = load(); state = 'ready'; render(); return; }
+  try {
+    entries = (await api('/api/entries')).entries;
+    state = 'ready';
+    try { await moveLocal(); } catch (e) { showError(`이 브라우저의 지출을 모두 옮기지 못했습니다. 원본은 그대로 있습니다. ${e.message}`); }
+  } catch (e) {
+    state = 'failed';
+    loadError = e.message;
+  }
+  render();
+}
+
+/* ---------- 화면 ---------- */
+function show(view) {
+  for (const id of ['drop', 'analyzing', 'review']) $(id).hidden = id !== view;
+}
+function showError(message) {
+  $('error').textContent = message || '';
+  $('error').hidden = !message;
+  $('retry').hidden = true;
+}
+function groupBy(pairs) {
+  const map = new Map();
+  for (const [k, v] of pairs) map.set(k, (map.get(k) || 0) + v);
+  return [...map].sort((a, b) => b[1] - a[1]);
+}
+
+function stateHtml() {
+  return state === 'loading' ? '<p class="state">지출 내역을 불러오는 중입니다.</p>'
+    : `<div class="state">${esc(loadError)}<br><button type="button" class="btn" data-reload>다시 불러오기</button></div>`;
+}
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest('[data-reload]')) return;
+  state = 'loading';
+  render();
+  start();
+});
+
+function render() {
+  const month = today().slice(0, 7);
+  const current = entries.filter((e) => e.date.startsWith(month));
+  $('period').textContent = `${Number(month.slice(5))}월에 쓴 돈`;
+  $('total').textContent = isBlocked() ? '–' : won(current.reduce((t, e) => t + sum(e.items), 0));
+  $('payments').innerHTML = groupBy(current.map((e) => [e.payment || '결제수단 미입력', sum(e.items)]))
+    .slice(0, 4).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="num">${won(v)}</dd></div>`).join('');
+  renderRecent();
+  if (tab === 'dashboard') openDashboard();
+}
+
+function categoryOptions(current) {
+  return Object.keys(CATEGORIES).map((c) => `<option${c === current ? ' selected' : ''}>${c}</option>`).join('');
+}
+
+function itemRow(entry, item, n) {
+  const at = `data-id="${esc(entry.id)}" data-n="${n}"`;
+  if (editing?.id === entry.id && editing.n === n) {
+    return `<li class="editing"><form class="item-form" aria-label="${esc(item.name)} 수정">
+      <label>항목명<input class="field" name="name" required maxlength="80" value="${esc(editing.name)}"></label>
+      <label>카테고리<select class="field" name="category">${categoryOptions(editing.category)}</select></label>
+      <label>금액(원)<input class="field" name="amount" type="number" step="1" required value="${esc(editing.amount)}"></label>
+      <button type="button" class="btn" data-item-cancel>취소</button><button class="btn primary">저장</button></form></li>`;
+  }
+  const saved = justSaved?.id === entry.id && justSaved.n === n;
+  return `<li${saved ? ' class="saved"' : ''}>${icon(item.category)}<div>${esc(item.name)}${item.quantity > 1 ? ` × ${item.quantity}` : ''}<small>${esc(item.category)}</small></div>
+    <span class="num">${won(item.amount)}</span><button type="button" class="item-edit" data-item-edit ${at} aria-label="${esc(item.name)} 수정">수정</button></li>`;
+}
+
+function renderRecent() {
+  if (isBlocked()) { $('more').hidden = true; $('recent').innerHTML = stateHtml(); return; }
+  $('more').hidden = entries.length <= shown;
+  $('recent').innerHTML = entries.slice(0, shown).map((e) => `
+    <article class="entry${e.id === newest ? ' new' : ''}">
+      <div class="entry-head">
+        <div><strong>${esc(e.store || '상호 미입력')}</strong><small>${esc([e.date.replaceAll('-', '.'), e.time, e.payment].filter(Boolean).join('  '))}</small></div>
+        <span class="num">${won(sum(e.items))}</span>
+      </div>
+      <ul>${e.items.map((i, n) => itemRow(e, i, n)).join('')}</ul>
+      <div class="entry-foot"><button type="button" data-edit="${esc(e.id)}">영수증 전체 수정</button><button type="button" data-delete="${esc(e.id)}">영수증 삭제</button></div>
+    </article>`).join('') || '<p class="empty">아직 입력한 지출이 없습니다.</p>';
+}
+
+/* ---------- 탭 ---------- */
+function openDashboard() {
+  Dashboard.close();
+  if (isBlocked()) { $('dash-view').innerHTML = `<section class="card">${stateHtml()}</section>`; return; }
+  $('dash-view').replaceChildren();
+  Dashboard.open({ body: $('dash-view'), header: $('dash-header'), entries, categories: CATEGORIES });
+}
+function setTab(next) {
+  if (next === tab) return;
+  tab = next;
+  const dash = tab === 'dashboard';
+  for (const a of document.querySelectorAll('.tabs a')) {
+    if (a.hash === '#' + tab) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  $('input-view').hidden = $('input-header').hidden = dash;
+  $('dash-view').hidden = $('dash-header').hidden = !dash;
+  if (dash) openDashboard();
+  else Dashboard.close();
+  scrollTo(0, 0);
+}
+const tabFromUrl = () => setTab(location.hash === '#dashboard' ? 'dashboard' : 'input');
+addEventListener('hashchange', tabFromUrl);
+function goInput() {
+  if (tab === 'input') return;
+  history.pushState(null, '', '#input');
+  setTab('input');
+}
+
+/* ---------- 분류 결과 ---------- */
+function renderReview() {
+  const d = draft;
+  const groups = groupBy(d.items.map((i) => [i.category, i.amount]));
+  $('form').innerHTML = `
+    <div class="result-head"><h2>${d.id ? '지출 수정' : `${d.items.length}개 품목을 분류했습니다`}</h2><strong class="num" id="sum"></strong></div>
+    <p class="notice" id="mismatch" hidden></p>
+    <div class="fields">
+      <label>상호<input class="field" name="store" maxlength="60" value="${esc(d.store)}"></label>
+      <label>결제수단<input class="field" name="payment" maxlength="30" value="${esc(d.payment)}"></label>
+      <label>날짜<input class="field" name="date" type="date" required value="${esc(d.date)}"></label>
+      <label>시간<input class="field" name="time" type="time" value="${esc(d.time)}"></label>
+    </div>
+    ${groups.map(([c]) => `<section class="group"><h3>${icon(c)}${esc(c)}<span class="num" data-sub="${esc(c)}"></span></h3>
+      ${d.items.map((i, n) => (i.category !== c ? '' : `<div class="edit" data-n="${n}">
+        <input class="field name" data-f="name" aria-label="품목명" required maxlength="80" value="${esc(i.name)}">
+        <select class="field" data-f="category" aria-label="${esc(i.name)} 카테고리">${categoryOptions(c)}</select>
+        <input class="field amount" data-f="amount" type="number" step="1" required aria-label="${esc(i.name)} 금액" value="${i.amount}">
+        <button type="button" class="remove" data-remove="${n}" aria-label="${esc(i.name)} 빼기">×</button></div>`)).join('')}</section>`).join('')}
+    <div class="actions"><button type="button" class="btn" id="discard">취소</button><button class="btn primary"${d.items.length ? '' : ' disabled'}>${d.id ? '수정 저장' : '가계부에 추가'}</button></div>`;
+  $('review').querySelector('.photo').hidden = Boolean(d.id);
+  $('review').classList.toggle('solo', Boolean(d.id));
+  updateSum();
+  show('review');
+}
+function updateSum() {
+  const s = sum(draft.items);
+  $('sum').textContent = won(s);
+  for (const el of document.querySelectorAll('[data-sub]')) el.textContent = won(sum(draft.items.filter((i) => i.category === el.dataset.sub)));
+  const bad = draft.total > 0 && draft.total !== s;
+  $('mismatch').hidden = !bad;
+  if (bad) $('mismatch').textContent = `영수증의 결제 합계는 ${won(draft.total)}입니다. 품목 금액을 확인해 주세요.`;
+}
+
+$('form').addEventListener('input', (ev) => {
+  const t = ev.target;
+  const row = t.closest('.edit');
+  if (!row) { draft[t.name] = t.value; return; }
+  const f = t.dataset.f;
+  draft.items[row.dataset.n][f] = f === 'amount' ? Math.round(Number(t.value)) || 0 : t.value;
+  if (f === 'category') {
+    renderReview();
+    document.querySelector(`.edit[data-n="${row.dataset.n}"] select`).focus();
+  } else updateSum();
+});
+$('form').addEventListener('click', (ev) => {
+  if (ev.target.id === 'discard') { draft = null; showError(); show('drop'); }
+  if (ev.target.dataset.remove) { draft.items.splice(Number(ev.target.dataset.remove), 1); renderReview(); }
+});
+$('form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (saving || !draft.items.length) return;
+  const current = draft;
+  const { total, ...entry } = draft;
+  entry.id ||= `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const button = ev.submitter;
+  if (button) button.disabled = true;
+  const ok = await saveEntry(structuredClone(entry));
+  if (button) button.disabled = false;
+  if (!ok) { toUpload(); return; }
+  newest = entry.id;
+  render();
+  newest = null;
+  if (draft !== current) return;
+  draft = null;
+  showError();
+  show('drop');
+  $('recent-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+/* 목록의 항목 하나를 그 자리에서 수정합니다. */
+function canLeaveItem() {
+  if (!editing) return true;
+  const item = entries.find((e) => e.id === editing.id)?.items[editing.n];
+  const changed = item && (item.name !== editing.name || item.category !== editing.category || String(item.amount) !== editing.amount);
+  return !changed || confirm('저장하지 않은 항목 수정 내용이 있습니다. 버리고 계속할까요?');
+}
+function focusItemEdit(id, n) {
+  [...document.querySelectorAll('[data-item-edit]')].find((b) => b.dataset.id === id && b.dataset.n === String(n))?.focus();
+}
+function closeItem() {
+  const { id, n } = editing;
+  editing = null;
+  renderRecent();
+  focusItemEdit(id, n);
+}
+$('recent').addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-item-cancel]')) { closeItem(); return; }
+  const button = ev.target.closest('[data-item-edit]');
+  if (!button || !canLeaveItem()) return;
+  const { id } = button.dataset;
+  if (draft?.id === id) { showError('이 영수증은 전체 수정 중입니다. 먼저 저장하거나 취소해 주세요.'); toUpload(); return; }
+  const n = Number(button.dataset.n);
+  const { name, category, amount } = entries.find((e) => e.id === id).items[n];
+  editing = { id, n, name, category, amount: String(amount) };
+  renderRecent();
+  $('recent').querySelector('.item-form [name=name]').focus();
+});
+$('recent').addEventListener('input', (ev) => { if (editing && ev.target.name) editing[ev.target.name] = ev.target.value; });
+$('recent').addEventListener('keydown', (ev) => { if (editing && ev.key === 'Escape') closeItem(); });
+$('recent').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (saving) return;
+  const input = ev.target.elements.name;
+  const name = editing.name.trim();
+  if (!name) { input.value = editing.name = ''; input.reportValidity(); return; }
+  const { id, n, category } = editing;
+  const amount = Math.round(Number(editing.amount));
+  const entry = entries.find((e) => e.id === id);
+  const button = ev.submitter;
+  if (button) button.disabled = true;
+  const ok = await saveEntry({ ...entry, items: entry.items.map((i, k) => (k !== n ? i : { ...i, name, category, amount })) });
+  if (button) button.disabled = false;
+  if (!ok) { toUpload(); return; }
+  if (editing?.id === id && editing.n === n) editing = null;
+  justSaved = { id, n };
+  render();
+  focusItemEdit(id, n);
+  justSaved = null;
+});
+
+$('recent').addEventListener('click', async (ev) => {
+  const { edit, delete: del } = ev.target.dataset;
+  const entry = entries.find((e) => e.id === (edit || del));
+  if (!entry) return;
+  if (del) {
+    if (draft?.id === entry.id) { showError('수정 중인 지출입니다. 수정을 마치거나 취소한 뒤 삭제해 주세요.'); toUpload(); return; }
+    if (confirm(`${entry.store || '이 영수증'} ${won(sum(entry.items))} 지출을 삭제할까요? 되돌릴 수 없습니다.`)) {
+      if (!(await removeEntry(entry.id))) { toUpload(); return; }
+      if (editing?.id === entry.id) editing = null;
+      render();
+    }
+    return;
+  }
+  if (!canReplaceDraft()) return;
+  if (editing?.id === entry.id) {
+    if (!canLeaveItem()) return;
+    editing = null;
+    renderRecent();
+  }
+  draft = structuredClone(entry);
+  showError();
+  renderReview();
+  toUpload();
+});
+$('more').addEventListener('click', () => { shown += PAGE; renderRecent(); });
+const toUpload = () => { goInput(); $('upload').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
+/* ---------- 분석 ---------- */
+function canReplaceDraft() {
+  if (request) { showError('지금 분석 중인 영수증이 끝난 뒤 다시 시도해 주세요.'); return false; }
+  return !draft || confirm('저장하지 않은 내용이 있습니다. 버리고 계속할까요?');
+}
+
+// 긴 변을 2000px로 줄여 전송량을 낮춥니다.
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.88);
+  } catch {
+    throw new Error('이 파일은 사진으로 열 수 없습니다. JPG 또는 PNG 파일로 올려 주세요.');
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function analyze(file) {
+  if (!file) return;
+  goInput();
+  if (IS_FILE) { toUpload(); return; }
+  if (!canReplaceDraft()) return;
+  const mine = request = new AbortController();
+  draft = null;
+  showError();
+  try {
+    const dataUrl = await shrink(file);
+    for (const img of document.querySelectorAll('.shot')) img.src = dataUrl;
+    if (ready === false) { waiting = file; show('drop'); openKey(); return; }
+    show('analyzing');
+    toUpload();
+    const data = await api('/api/analyze', { mimeType: 'image/jpeg', image: dataUrl.split(',')[1] }, mine.signal);
+    draft = { ...data, date: data.date || today() };
+    renderReview();
+    toUpload();
+    if (!data.date) showError('영수증에서 날짜를 읽지 못해 오늘 날짜를 넣었습니다. 확인해 주세요.');
+  } catch (e) {
+    show('drop');
+    if (e.status === 503) { setReady(false); waiting = file; openKey(); }
+    else if (e.name !== 'AbortError') {
+      showError(e.message);
+      if (e.status) { failed = file; $('retry').hidden = false; }
+    }
+  } finally { request = null; }
+}
+
+$('drop').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; analyze(f); });
+$('retry').addEventListener('click', () => analyze(failed));
+$('cancel').addEventListener('click', () => request?.abort());
+
+/* 화면 어디에 놓아도 받습니다. */
+const hasFiles = (ev) => [...(ev.dataTransfer?.types || [])].includes('Files');
+let depth = 0;
+const endDrag = () => { depth = 0; $('overlay').hidden = true; };
+addEventListener('dragenter', (ev) => { if (hasFiles(ev)) { ev.preventDefault(); depth++; $('overlay').hidden = false; } });
+addEventListener('dragover', (ev) => { if (hasFiles(ev)) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
+addEventListener('dragleave', (ev) => { if (hasFiles(ev) && --depth <= 0) endDrag(); });
+addEventListener('drop', (ev) => {
+  if (!hasFiles(ev)) return;
+  ev.preventDefault();
+  endDrag();
+  if ($('key-dialog').open) return;
+  const { files } = ev.dataTransfer;
+  if (files.length > 1) { showError('영수증은 한 장씩 올려 주세요.'); toUpload(); return; }
+  analyze(files[0]);
+});
+
+/* ---------- API 키 ---------- */
+function showStatus() {
+  $('key-btn').classList.toggle('ready', Boolean(ready && db));
+  for (const [id, on] of [['key-state', ready], ['db-state', db]]) {
+    $(id).textContent = on ? '저장됨' : '필요';
+    $(id).classList.toggle('on', Boolean(on));
+  }
+}
+function setReady(v) { ready = v; showStatus(); }
+function openKey() {
+  if (hosted) { waiting = null; showError('제미나이 키가 없습니다. Vercel의 Environment Variables에 GEMINI_API_KEY를 넣고 다시 배포해 주세요.'); return; }
+  for (const id of ['key-error', 'db-error']) $(id).hidden = true;
+  for (const id of ['key-input', 'db-key']) $(id).value = '';
+  $('key-dialog').showModal();
+}
+$('key-btn').addEventListener('click', () => (IS_FILE ? toUpload() : openKey()));
+$('key-close').addEventListener('click', () => $('key-dialog').close());
+$('key-dialog').addEventListener('close', () => {
+  const file = waiting;
+  waiting = null;
+  if (!file) return;
+  if (ready) analyze(file);
+  else showError('API 키를 입력해야 영수증을 분석할 수 있습니다.');
+});
+$('key-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('key-save').disabled = true;
+  $('key-error').hidden = true;
+  try {
+    await api('/api/key', { key: $('key-input').value });
+    setReady(true);
+    $('key-input').value = '';
+    $('key-dialog').close();
+  } catch (e) {
+    $('key-error').textContent = e.message;
+    $('key-error').hidden = false;
+  } finally { $('key-save').disabled = false; }
+});
+
+$('copy-sql').addEventListener('click', async () => {
+  try {
+    const res = await fetch('/schema.sql');
+    if (!res.ok) throw new Error();
+    await navigator.clipboard.writeText(await res.text());
+    $('copy-sql').textContent = 'SQL을 복사했습니다';
+  } catch { $('copy-sql').textContent = '복사하지 못했습니다. supabase/schema.sql 파일을 열어 복사해 주세요'; }
+});
+$('db-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('db-save').disabled = true;
+  $('db-error').hidden = true;
+  try {
+    await api('/api/database', { url: $('db-url').value, key: $('db-key').value });
+    location.replace('/login'); // 로그인하면 이 브라우저의 지출을 옮깁니다.
+  } catch (e) {
+    $('db-error').textContent = e.message;
+    $('db-error').hidden = false;
+    $('db-error').scrollIntoView({ block: 'nearest' });
+  } finally { $('db-save').disabled = false; }
+});
+
+$('logout').addEventListener('click', async () => {
+  $('logout').disabled = true;
+  try { await api('/api/logout', {}); location.replace('/login'); }
+  catch (e) { $('logout').disabled = false; showError(e.message); toUpload(); }
+});
+// 로그아웃한 뒤 '뒤로' 버튼으로 이전 화면이 보이지 않게 합니다.
+window.addEventListener('pageshow', (ev) => { if (ev.persisted) location.reload(); });
+
+/* ---------- 시작 ---------- */
+async function start() {
+  if (IS_FILE) { $('file-notice').hidden = false; entries = load(); state = 'ready'; render(); return; }
+  try {
+    const s = await api('/api/status');
+    db = s.database;
+    hosted = s.hosted;
+    $('key-btn').hidden = hosted; // 배포한 앱의 키는 Vercel에서 관리합니다
+    $('password-link').hidden = $('logout').hidden = !db;
+    setReady(s.gemini);
+    await refresh();
+  } catch (e) {
+    state = 'failed';
+    loadError = e.message;
+    render();
+  }
+}
+// 다른 기기에서 입력한 내용을 화면에 돌아왔을 때 반영합니다.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && db && state === 'ready' && !editing && !draft && !saving && !request) refresh();
+});
+
+render();
+tabFromUrl();
+start();
+</script>
+</body>
+</html>

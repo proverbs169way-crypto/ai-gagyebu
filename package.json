@@ -1,0 +1,21 @@
+{
+  "name": "ai-gagyebu",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "build:dashboard": "esbuild src/dashboard.jsx --bundle --minify --jsx=automatic --target=es2020 --charset=utf8 --legal-comments=none --define:process.env.NODE_ENV=\\\"production\\\" --outfile=public/dashboard.js",
+    "build:auth": "esbuild src/auth.mjs --bundle --minify --platform=node --format=cjs --target=node20 --charset=utf8 --legal-comments=none --outfile=auth.js",
+    "build": "npm run build:dashboard && npm run build:auth"
+  },
+  "devDependencies": {
+    "better-auth": "^1.7.31",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-is": "^19.3.1",
+    "recharts": "^3.11.3"
+  }
+}

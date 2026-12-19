@@ -1,0 +1,26 @@
+:root { --red: #d23c46; --red-dark: #b12c38; --ink: #26222e; --sub: #6a6475; --field: #f6f4f9; --purple: #7b3fd3; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; grid-template-columns: min(400px, 100% - 32px); gap: 22px;
+  padding: calc(28px + env(safe-area-inset-top)) 0 calc(28px + env(safe-area-inset-bottom));
+  background: var(--red); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere;
+  font: 16px/1.5 "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+h1, h2, p { margin: 0; }
+h1 { color: #fff; font-size: 30px; font-weight: 800; letter-spacing: -.02em; text-align: center; }
+.card { padding: 26px 24px; border-radius: 22px; background: #fff; box-shadow: 0 14px 36px rgb(80 10 20 / .22); }
+h2 { font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
+label { display: block; margin-top: 16px; font-size: 14px; font-weight: 600; color: var(--sub); }
+input { display: block; width: 100%; height: 50px; margin-top: 6px; padding: 0 14px; border: 1.5px solid transparent; border-radius: 13px; background: var(--field); color: var(--ink); font: inherit; font-weight: 400; }
+:focus-visible { outline: 3px solid #b993f0; outline-offset: 2px; }
+.hint { margin-top: 6px; font-size: 14px; color: var(--sub); }
+button { font: inherit; cursor: pointer; }
+.primary { width: 100%; min-height: 52px; margin-top: 22px; border: 0; border-radius: 14px; background: var(--red); color: #fff; font-weight: 700; }
+.primary:hover { background: var(--red-dark); }
+.primary:disabled { opacity: .6; cursor: default; }
+.plain { display: block; margin-top: 8px; padding: 11px; border-radius: 14px; color: var(--sub); font-weight: 600; text-align: center; text-decoration: none; }
+.notice { margin-top: 16px; padding: 13px 16px; border-radius: 13px; background: #fdeceb; color: #98222d; font-weight: 500; }
+.notice.ok { background: #dcf5e8; color: #0d5c3b; }
+.setup { margin-top: 12px; }
+.setup button { width: 100%; min-height: 46px; margin-top: 10px; border: 0; border-radius: 13px; background: #efe8fb; color: #5d2aa8; font-weight: 700; }
